@@ -40,7 +40,7 @@ The app never decides a price and never marks anything paid. Only the server and
 | App says paid, money never came | Only Stripe's webhook can mark a booking paid |
 | Fake "payment succeeded" request | Webhook signature checked. No valid signature, rejected |
 | Stripe sends the same event twice | Every event is logged once. Repeats are skipped |
-| Server crashes mid-event | Marked failed, Stripe retries. Stuck claims expire after 5 min |
+| Server dies mid-event | Event stays "processing", so retries hear "not yet". After 5 min a retry takes it over |
 | Events arrive out of order | Status only moves forward (unpaid → paid, never back) |
 | Customer reads other people's bookings | Row Level Security inside Postgres. Each user gets only their rows |
 | Pro refunds a booking | Customer gets everything back, pro's share and GlowBook's fee are pulled back |
@@ -110,12 +110,26 @@ create policy "bookings: customer or pro of the booking" on public.bookings
   using (customer_id = (select auth.uid()) or pro_id = (select auth.uid()));
 ```
 
+## Speed
+
+Tested on a local copy with **500,000 bookings** and one pro who has **100,000** of them, running each query as a signed-in user so RLS applies.
+
+| Query | Time |
+| --- | --- |
+| Customer's bookings, newest 50 | 1-4 ms |
+| Busy pro's bookings + customer names | ~15 ms (was 181 ms) |
+| "Did this customer book me?" check per name | 0.024 ms (was 2.09 ms) |
+| Webhook finds the booking to mark paid | 0.03 ms |
+| Services list with pro names | 2.7 ms |
+
+The fix was one RLS helper plus a `(customer_id, pro_id)` index: [`20261220020000_faster_rls.sql`](supabase/migrations/20261220020000_faster_rls.sql).
+
 ## Proof
 
 Nothing mocked. These sign in as real users, call the deployed functions, pay with Stripe test cards and wait for real webhooks.
 
 ```bash
-npm run verify:payments   # 26 checks: double taps, forged + repeated webhooks, declines, refunds, payouts
+npm run verify:payments   # 28 checks: double taps, forged, repeated + stuck webhooks, declines, refunds, payouts
 npm run verify:rls        # 22 checks: who can read and write what
 npm test                  # the fee split
 ```
@@ -139,7 +153,7 @@ Test cards: `4242 4242 4242 4242` pays · `4000 0000 0000 0002` is declined · `
 
 ```
 app/                    React + Vite, wrapped with Capacitor (android/, ios/)
-supabase/migrations/    one file: tables, RLS, webhook log, status history
+supabase/migrations/    tables, RLS, webhook log, status history, then the RLS speed-up
 supabase/functions/     one Edge Function per endpoint, shared code in _shared/
 scripts/                Stripe setup, seed, live checks
 ```

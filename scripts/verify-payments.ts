@@ -3,7 +3,7 @@
 //
 //   1. double tap on "Book" gives one booking and one PaymentIntent
 //   2. payment lands, webhook marks it paid, the fee split is right
-//   3. a replayed webhook is ignored, a forged one is rejected
+//   3. a replayed webhook is ignored, a forged one is rejected, a stuck one is retried
 //   4. declined card: booking stays open, retry on the same booking succeeds
 //   5. refund pulls back the pro's share and our fee; double cancel is refused
 //   6. pro payout: double tap sends one payout, connected-account webhooks arrive
@@ -105,6 +105,34 @@ check('replayed event is acknowledged as a duplicate', replay.status === 200 && 
 
 const { data: logged } = await admin.from('stripe_events').select('status, attempts').eq('id', event.id).single();
 check('event was applied exactly once', logged?.status === 'processed' && logged.attempts === 1, logged);
+
+// A run that died halfway leaves its event "processing". Stripe's retry must hear
+// "not yet" (so it keeps retrying), and after 5 minutes the retry takes the event over.
+const stuckId = `evt_verify_stuck_${Date.now()}`;
+const stuckPayload = JSON.stringify({
+  ...event,
+  id: stuckId,
+  data: { object: { ...(event.data.object as object), id: `pi_verify_stuck_${Date.now()}` } },
+});
+const postStuck = async () =>
+  fetch(webhookUrl, {
+    method: 'POST',
+    headers: {
+      'Stripe-Signature': await stripe.webhooks.generateTestHeaderStringAsync({
+        payload: stuckPayload,
+        secret: env('STRIPE_WEBHOOK_SECRET'),
+      }),
+    },
+    body: stuckPayload,
+  });
+await admin.from('stripe_events').insert({ id: stuckId, type: event.type, status: 'processing' });
+const early = await postStuck();
+check('retry while a run is stuck is told "retry later" (409), not "done"', early.status === 409);
+await admin.from('stripe_events').update({ claimed_at: new Date(Date.now() - 6 * 60_000).toISOString() }).eq('id', stuckId);
+const late = await postStuck();
+const { data: stuck } = await admin.from('stripe_events').select('status, attempts').eq('id', stuckId).single();
+check('after 5 minutes the retry takes the event over', late.status === 200 && stuck?.status === 'processed' && stuck.attempts === 2, stuck);
+await admin.from('stripe_events').delete().eq('id', stuckId);
 
 const forged = await post(
   await stripe.webhooks.generateTestHeaderStringAsync({ payload, secret: 'whsec_not_the_real_secret' }),

@@ -144,6 +144,14 @@ Deno.serve(async (req) => {
     return json({ error: 'Will retry' }, 500);
   }
   if (!claimed) {
+    // Another run holds this event. If it never finishes (the worker was killed), a 200 here
+    // would make Stripe stop retrying and the event would be lost. So answer "not yet" and
+    // let Stripe come back; once the claim is 5 minutes old, the retry takes it over.
+    const { data: seen } = await admin.from('stripe_events').select('status').eq('id', event.id).maybeSingle();
+    if (seen?.status === 'processing') {
+      log.info('Webhook event still being handled, asking Stripe to retry', fields);
+      return json({ error: 'Still processing, retry later' }, 409);
+    }
     log.info('Skipped duplicate webhook event', fields);
     return json({ received: true, duplicate: true });
   }

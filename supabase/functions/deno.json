@@ -1,0 +1,5 @@
+{
+  "compilerOptions": { "strict": true },
+  "fmt": { "lineWidth": 120, "singleQuote": true, "indentWidth": 2 },
+  "lint": { "rules": { "tags": ["recommended"] } }
+}

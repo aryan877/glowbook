@@ -5,11 +5,11 @@ Built to show the hard part of a marketplace: **moving money without bugs.**
 
 **Capacitor** (Android + iOS) · **Supabase** (Postgres, Auth, RLS, Edge Functions, Realtime) · **Stripe Connect**
 
-[![GlowBook demo: book, card declined, try again, paid](docs/preview.gif)](docs/glowbook-demo.mp4)
-
-▶ **[Watch the full demo with voiceover (2 min)](docs/glowbook-demo.mp4)**: a pro signs up and gets verified by Stripe,
+**▶ 2 minute demo with voiceover** (press play, sound on): a pro signs up and gets verified by Stripe,
 a customer books, the first card is declined, the second works, then the pro refunds and pays out.
 Real app on an Android phone, live backend, Stripe test mode.
+
+https://github.com/user-attachments/assets/df8e44b5-eb3a-406d-92fa-c3a4bf59b6f0
 
 ## How a booking works
 

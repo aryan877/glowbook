@@ -1,0 +1,21 @@
+{
+  "name": "glowbook",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "app"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w app",
+    "test": "npm test -w app",
+    "setup:stripe": "node --experimental-strip-types --no-warnings scripts/setup-stripe.ts",
+    "seed": "node --experimental-strip-types --no-warnings scripts/seed.ts",
+    "deploy": "supabase secrets set --env-file .dev.vars && supabase functions deploy",
+    "verify:rls": "node --experimental-strip-types --no-warnings scripts/verify-rls.ts",
+    "verify:payments": "node --experimental-strip-types --no-warnings scripts/verify-payments.ts"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "stripe": "^23.4.0"
+  }
+}

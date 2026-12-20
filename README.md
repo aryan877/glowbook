@@ -5,7 +5,7 @@ Built to show the hard part of a marketplace: **moving money without bugs.**
 
 **Capacitor** (Android + iOS) · **Supabase** (Postgres, Auth, RLS, Edge Functions, Realtime) · **Stripe Connect**
 
-**▶ 2 minute demo with voiceover** (press play, sound on): a pro signs up and gets verified by Stripe,
+**▶ 2 minute demo with voiceover.** GitHub starts videos muted, so press play and click the 🔊 speaker icon in the player: a pro signs up and gets verified by Stripe,
 a customer books, the first card is declined, the second works, then the pro refunds and pays out.
 Real app on an Android phone, live backend, Stripe test mode.
 

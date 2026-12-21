@@ -17,6 +17,7 @@
     "@capacitor/browser": "^8.0.5",
     "@capacitor/core": "^8.7.1",
     "@capacitor/ios": "^8.7.1",
+    "@capacitor/keyboard": "^8.0.6",
     "@stripe/react-stripe-js": "^8.0.1",
     "@stripe/stripe-js": "^10.5.1",
     "@supabase/supabase-js": "^2.120.1",

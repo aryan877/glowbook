@@ -1,5 +1,10 @@
 {
   "appId": "dev.aryankumar.glowbook",
   "appName": "GlowBook",
-  "webDir": "dist"
+  "webDir": "dist",
+  "plugins": {
+    "Keyboard": {
+      "resize": "native"
+    }
+  }
 }

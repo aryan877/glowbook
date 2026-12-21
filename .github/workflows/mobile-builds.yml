@@ -1,0 +1,65 @@
+name: Mobile builds
+
+# Every push builds the iPhone and Android apps from scratch on GitHub's machines,
+# so anyone can see the same code compiles for both platforms.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: iPhone app (Xcode, simulator build)
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Tests
+        run: npm test
+      - name: Build the web app and copy it into the iOS project
+        working-directory: app
+        run: npm run build && npx --no-install cap sync ios
+      - name: Build the iPhone app
+        working-directory: app/ios/App
+        shell: bash
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build | tail -n 40
+          test -d build/Build/Products/Debug-iphonesimulator/App.app
+
+  android:
+    name: Android app (Gradle, debug APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - name: Build the web app and copy it into the Android project
+        working-directory: app
+        run: npm run build && npx --no-install cap sync android
+      - name: Build the APK
+        working-directory: app/android
+        run: ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GlowBook-debug-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk

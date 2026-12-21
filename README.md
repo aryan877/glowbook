@@ -1,5 +1,7 @@
 # GlowBook
 
+[![Mobile builds](https://github.com/aryan877/glowbook/actions/workflows/mobile-builds.yml/badge.svg)](https://github.com/aryan877/glowbook/actions/workflows/mobile-builds.yml)
+
 A beauty booking app where customers book and pay, and pros get paid.
 Built to show the hard part of a marketplace: **moving money without bugs.**
 
